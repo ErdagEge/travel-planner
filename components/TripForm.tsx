@@ -1,61 +1,43 @@
 "use client";
 
 import { useMemo, useState } from "react";
-
-type Budget = "low" | "medium" | "high";
-type WalkingLevel = "low" | "normal" | "high";
-
-type TripDraft = {
-  city: string;
-  startDate: string; // ISO date string from <input type="date" />
-  days: number;
-  budget: Budget;
-  walkingLevel: WalkingLevel;
-  likes: {
-    museums: boolean;
-    nature: boolean;
-    walking: boolean;
-    food: boolean;
-    shopping: boolean;
-  };
-};
-
-const DEFAULT_TRIP: TripDraft = {
-  city: "",
-  startDate: "",
-  days: 5,
-  budget: "medium",
-  walkingLevel: "normal",
-  likes: {
-    museums: true,
-    nature: false,
-    walking: true,
-    food: true,
-    shopping: false,
-  },
-};
+import type { Budget, TripInput, WalkingLevel } from "@/lib/types";
+import { DEFAULT_TRIP_INPUT } from "@/lib/defaults";
 
 export default function TripForm() {
-  const [trip, setTrip] = useState<TripDraft>(DEFAULT_TRIP);
-  const [submitted, setSubmitted] = useState<TripDraft | null>(null);
+  const [trip, setTrip] = useState<TripInput>(DEFAULT_TRIP_INPUT);
+  const [submitted, setSubmitted] = useState<TripInput | null>(null);
 
   const canSubmit = useMemo(() => {
     return trip.city.trim().length > 0 && trip.startDate.trim().length > 0 && trip.days >= 1;
   }, [trip.city, trip.startDate, trip.days]);
 
-  function update<K extends keyof TripDraft>(key: K, value: TripDraft[K]) {
+  function updateTrip<K extends keyof TripInput>(key: K, value: TripInput[K]) {
     setTrip((prev) => ({ ...prev, [key]: value }));
   }
 
-  function updateLike<K extends keyof TripDraft["likes"]>(key: K, value: boolean) {
-    setTrip((prev) => ({ ...prev, likes: { ...prev.likes, [key]: value } }));
+  function updatePreferences<K extends keyof TripInput["preferences"]>(
+    key: K,
+    value: TripInput["preferences"][K]
+  ) {
+    setTrip((prev) => ({
+      ...prev,
+      preferences: { ...prev.preferences, [key]: value },
+    }));
+  }
+
+  function updateLike<K extends keyof TripInput["preferences"]["likes"]>(key: K, value: boolean) {
+    setTrip((prev) => ({
+      ...prev,
+      preferences: {
+        ...prev.preferences,
+        likes: { ...prev.preferences.likes, [key]: value },
+      },
+    }));
   }
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-
-    // For now: just preview what we'd send to the API.
-    // Next phase: POST this to /api/plan
     setSubmitted(trip);
   }
 
@@ -69,7 +51,7 @@ export default function TripForm() {
               className="w-full rounded-md border px-3 py-2"
               placeholder="Lisbon"
               value={trip.city}
-              onChange={(e) => update("city", e.target.value)}
+              onChange={(e) => updateTrip("city", e.target.value)}
             />
           </div>
 
@@ -79,7 +61,7 @@ export default function TripForm() {
               className="w-full rounded-md border px-3 py-2"
               type="date"
               value={trip.startDate}
-              onChange={(e) => update("startDate", e.target.value)}
+              onChange={(e) => updateTrip("startDate", e.target.value)}
             />
           </div>
 
@@ -91,7 +73,7 @@ export default function TripForm() {
               min={1}
               max={30}
               value={trip.days}
-              onChange={(e) => update("days", Number(e.target.value))}
+              onChange={(e) => updateTrip("days", Number(e.target.value))}
             />
           </div>
 
@@ -100,8 +82,8 @@ export default function TripForm() {
               <label className="text-sm font-medium">Budget</label>
               <select
                 className="w-full rounded-md border px-3 py-2"
-                value={trip.budget}
-                onChange={(e) => update("budget", e.target.value as Budget)}
+                value={trip.preferences.budget}
+                onChange={(e) => updatePreferences("budget", e.target.value as Budget)}
               >
                 <option value="low">Low</option>
                 <option value="medium">Medium</option>
@@ -113,8 +95,8 @@ export default function TripForm() {
               <label className="text-sm font-medium">Walking level</label>
               <select
                 className="w-full rounded-md border px-3 py-2"
-                value={trip.walkingLevel}
-                onChange={(e) => update("walkingLevel", e.target.value as WalkingLevel)}
+                value={trip.preferences.walkingLevel}
+                onChange={(e) => updatePreferences("walkingLevel", e.target.value as WalkingLevel)}
               >
                 <option value="low">Low</option>
                 <option value="normal">Normal</option>
@@ -139,7 +121,7 @@ export default function TripForm() {
               <label key={key} className="flex items-center gap-2 text-sm">
                 <input
                   type="checkbox"
-                  checked={trip.likes[key]}
+                  checked={trip.preferences.likes[key]}
                   onChange={(e) => updateLike(key, e.target.checked)}
                 />
                 {label}
@@ -161,7 +143,7 @@ export default function TripForm() {
             type="button"
             className="rounded-md border px-4 py-2"
             onClick={() => {
-              setTrip(DEFAULT_TRIP);
+              setTrip(DEFAULT_TRIP_INPUT);
               setSubmitted(null);
             }}
           >
